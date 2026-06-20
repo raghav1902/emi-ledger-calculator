@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EMI Ledger — Loan EMI Calculator</title>
+<meta name="description" content="Free EMI calculator. Work out your monthly loan payment, total interest, and total payment instantly.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #EFEAE0;
+    --paper-light: #F6F2E9;
+    --ink: #20262B;
+    --ink-soft: #5B5E55;
+    --rule: #C9C0AE;
+    --green: #0B5345;
+    --green-light: #11724F;
+    --brass: #9A6B24;
+    --radius: 2px;
+  }
+
+  *{ box-sizing: border-box; }
+  html{ scroll-behavior: smooth; }
+
+  body{
+    margin:0;
+    background: var(--paper);
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(32,38,43,0.035) 28px);
+    color: var(--ink);
+    font-family: 'IBM Plex Mono', monospace;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  .wrap{
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 48px 24px 32px;
+  }
+
+  header.page-head{
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 18px;
+    margin-bottom: 36px;
+  }
+  .eyebrow{
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--green);
+    font-weight: 600;
+    margin: 0 0 10px;
+  }
+  h1{
+    font-family: 'Fraunces', serif;
+    font-optical-sizing: auto;
+    font-weight: 700;
+    font-size: clamp(34px, 6vw, 54px);
+    margin: 0 0 8px;
+    letter-spacing: -0.01em;
+  }
+  .sub{
+    color: var(--ink-soft);
+    font-size: 14px;
+    max-width: 520px;
+    margin: 0;
+  }
+
+  .board{
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 28px;
+  }
+  @media (max-width: 760px){
+    .board{ grid-template-columns: 1fr; }
+  }
+
+  .panel{
+    background: var(--paper-light);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 28px;
+  }
+
+  .field{ margin-bottom: 22px; }
+  .field:last-child{ margin-bottom: 0; }
+  label{
+    display:flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+  label .val{
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  input[type=range]{
+    width: 100%;
+    appearance: none;
+    height: 2px;
+    background: var(--rule);
+    border-radius: 0;
+    outline: none;
+    margin: 0 0 10px;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--green);
+    border: 2px solid var(--paper-light);
+    box-shadow: 0 0 0 1px var(--green);
+    cursor: pointer;
+    margin-top: -7px;
+  }
+  input[type=range]::-moz-range-thumb{
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--green);
+    border: 2px solid var(--paper-light);
+    box-shadow: 0 0 0 1px var(--green);
+    cursor: pointer;
+  }
+
+  .numbox{
+    display:flex;
+    align-items: center;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+  }
+  .numbox span{
+    padding: 10px 10px;
+    color: var(--ink-soft);
+    border-right: 1px solid var(--rule);
+    font-size: 13px;
+  }
+  .numbox input[type=number]{
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 10px 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    color: var(--ink);
+    width: 100%;
+    outline: none;
+  }
+  .numbox input[type=number]:focus{
+    outline: 2px solid var(--green);
+    outline-offset: -2px;
+  }
+
+  .tenure-toggle{
+    display:flex;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .tenure-toggle button{
+    flex:1;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    padding: 7px 0;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .tenure-toggle button.active{
+    background: var(--ink);
+    color: var(--paper-light);
+    border-color: var(--ink);
+  }
+  .tenure-toggle button:focus-visible,
+  button:focus-visible,
+  a.button:focus-visible{
+    outline: 3px solid var(--brass);
+    outline-offset: 2px;
+  }
+
+  /* ---- Result / passbook side ---- */
+  .result-panel{
+    position: relative;
+    display:flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    overflow: hidden;
+  }
+  .result-panel::before{
+    content:"";
+    position:absolute;
+    inset: 0;
+    background-image: radial-gradient(circle, var(--rule) 1px, transparent 1.4px);
+    background-size: 14px 14px;
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .stamp-zone{
+    position: relative;
+    width: 220px;
+    height: 220px;
+    margin: 6px auto 18px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .stamp{
+    width: 210px;
+    height: 210px;
+    border-radius: 50%;
+    border: 3px double var(--green);
+    display:flex;
+    flex-direction: column;
+    align-items:center;
+    justify-content:center;
+    transform: rotate(-6deg) scale(1);
+    transition: transform 0.45s cubic-bezier(.34,1.56,.64,1), opacity 0.3s;
+    color: var(--green);
+    background: rgba(11,83,69,0.04);
+  }
+  .stamp.pulse{
+    animation: stampIn 0.5s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes stampIn{
+    0%{ transform: rotate(-6deg) scale(0.6); opacity: 0; }
+    60%{ transform: rotate(-6deg) scale(1.08); opacity: 1; }
+    100%{ transform: rotate(-6deg) scale(1); opacity: 1; }
+  }
+  .stamp .label{
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    color: var(--brass);
+  }
+  .stamp .amount{
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 28px;
+    line-height: 1.1;
+    color: var(--ink);
+  }
+  .stamp .per{
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 4px;
+    color: var(--ink-soft);
+  }
+
+  .ledger-rows{
+    width: 100%;
+    border-top: 1px solid var(--rule);
+    margin-top: 8px;
+    position: relative;
+  }
+  .ledger-row{
+    display:flex;
+    justify-content: space-between;
+    padding: 12px 4px;
+    border-bottom: 1px dashed var(--rule);
+    font-size: 13px;
+    position: relative;
+  }
+  .ledger-row .k{ color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.05em; font-size: 11px; align-self:center; }
+  .ledger-row .v{ font-family:'Fraunces', serif; font-weight:600; font-size: 17px; }
+  .ledger-row.total .v{ color: var(--green); }
+
+  .bar{
+    width: 100%;
+    height: 10px;
+    background: var(--rule);
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 14px 0 4px;
+    position: relative;
+    display:flex;
+  }
+  .bar .principal{ background: var(--green); height:100%; }
+  .bar .interest{ background: var(--brass); height:100%; }
+  .bar-legend{
+    display:flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--ink-soft);
+    width: 100%;
+  }
+  .bar-legend span.dot{
+    display:inline-block;
+    width:8px; height:8px;
+    border-radius:50%;
+    margin-right:6px;
+    vertical-align: middle;
+  }
+  .dot.p{ background: var(--green); }
+  .dot.i{ background: var(--brass); }
+
+  /* ---- Footer / required elements ---- */
+  footer{
+    margin-top: 44px;
+    padding-top: 24px;
+    border-top: 2px solid var(--ink);
+    display:flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+  }
+  .credit{
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .credit strong{ color: var(--ink); display:block; font-family:'Fraunces', serif; font-size: 16px; font-weight: 600; }
+  .credit a{ color: var(--green); text-decoration: none; }
+  .credit a:hover{ text-decoration: underline; }
+
+  a.button{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    background: var(--ink);
+    color: var(--paper-light) !important;
+    text-decoration: none;
+    padding: 12px 20px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.03em;
+    border: 1px solid var(--ink);
+    transition: background 0.2s;
+  }
+  a.button:hover{ background: var(--green); border-color: var(--green); }
+
+  @media (prefers-reduced-motion: reduce){
+    .stamp, .stamp.pulse{ animation: none !important; transition: none !important; }
+  }
+
+  /* ---- Prepayment & schedule ---- */
+  .panel-wide{
+    margin-top: 28px;
+  }
+  .prepay-row{
+    display:flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: flex-end;
+  }
+  .prepay-row .field{
+    flex: 1 1 220px;
+    margin-bottom: 0;
+  }
+  .prepay-stats{
+    display:flex;
+    gap: 28px;
+    flex: 1 1 320px;
+  }
+  .prepay-stat .k{
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 4px;
+  }
+  .prepay-stat .v{
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 22px;
+    color: var(--green);
+  }
+  .prepay-stat .v.saved{ color: var(--brass); }
+
+  .section-title{
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 18px;
+    margin: 0 0 4px;
+  }
+  .section-hint{
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin: 0 0 20px;
+  }
+
+  .schedule-toggle{
+    background: transparent;
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 9px 16px;
+    cursor: pointer;
+    margin-top: 22px;
+  }
+  .schedule-toggle:hover{ background: var(--ink); color: var(--paper-light); }
+
+  .schedule-table-wrap{
+    margin-top: 20px;
+    max-height: 360px;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    border-top: 1px solid var(--rule);
+    display: none;
+  }
+  .schedule-table-wrap.open{ display: block; }
+  table.schedule{
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    min-width: 480px; /* Ensure table columns don't get unreadably squished on tiny viewports */
+  }
+  table.schedule th{
+    text-align: right;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    padding: 10px 8px;
+    position: sticky;
+    top: 0;
+    background: var(--paper-light);
+    border-bottom: 1px solid var(--rule);
+  }
+  table.schedule th:first-child, table.schedule td:first-child{ text-align: left; }
+  table.schedule td{
+    text-align: right;
+    padding: 8px 8px;
+    border-bottom: 1px dashed var(--rule);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  table.schedule tr:hover td{ background: rgba(11,83,69,0.04); }
+
+  @media (max-width: 480px){
+    .panel{ padding: 18px; }
+    .wrap{ padding: 24px 16px 20px; }
+    .prepay-stats{
+      flex-direction: column;
+      gap: 16px;
+    }
+  }
+
+  /* SVG Chart styles */
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 24px;
+    border-top: 1px dashed var(--rule);
+    padding-top: 20px;
+  }
+  .chart-legend {
+    display: flex;
+    gap: 16px;
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+  .chart-legend span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dot.b { border-radius: 0; width: 12px; height: 3px; display: inline-block; border-top: 2px dashed var(--brass); }
+  .dot.e { border-radius: 0; width: 12px; height: 3px; display: inline-block; background: var(--green); }
+
+  .chart-container {
+    position: relative;
+    background: var(--paper-light);
+    border: 1px solid var(--rule);
+    padding: 16px 12px 10px;
+    margin-top: 12px;
+  }
+  #timelineChart {
+    width: 100%;
+    height: auto;
+    display: block;
+    overflow: visible;
+  }
+  .chart-tooltip {
+    position: absolute;
+    background: var(--ink);
+    color: var(--paper-light);
+    padding: 6px 10px;
+    font-size: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    border-radius: var(--radius);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+    z-index: 10;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .chart-tooltip::after {
+    content: "";
+    position: absolute;
+    bottom: -4px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 4px 4px 0;
+    border-style: solid;
+    border-color: var(--ink) transparent transparent;
+    display: block;
+    width: 0;
+  }
+
+  /* Grid & axis styles */
+  .grid-line {
+    stroke: var(--rule);
+    stroke-opacity: 0.4;
+    stroke-dasharray: 2,2;
+    stroke-width: 1px;
+  }
+  .axis-label {
+    fill: var(--ink-soft);
+    font-size: 9px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .chart-line {
+    fill: none;
+    stroke-width: 2.5px;
+    stroke-linecap: round;
+  }
+  .chart-line.standard {
+    stroke: var(--brass);
+    stroke-dasharray: 4,4;
+  }
+  .chart-line.prepay {
+    stroke: var(--green);
+  }
+  .chart-dot {
+    fill: var(--paper-light);
+    stroke-width: 2px;
+    cursor: pointer;
+    transition: r 0.15s, stroke-width 0.15s;
+  }
+  .chart-dot.standard {
+    stroke: var(--brass);
+  }
+  .chart-dot.prepay {
+    stroke: var(--green);
+  }
+  .chart-dot:hover {
+    r: 6px;
+    stroke-width: 3px;
+  }
+
+  #exportCSV:hover {
+    background: var(--green) !important;
+    color: var(--paper-light) !important;
+  }
+
+  @media print {
+    body {
+      background: #ffffff !important;
+      color: #000000 !important;
+      background-image: none !important;
+      font-size: 12px;
+    }
+    .wrap {
+      max-width: 100%;
+      padding: 0;
+      margin: 0;
+    }
+    header.page-head {
+      margin-bottom: 20px;
+    }
+    .board {
+      display: block;
+    }
+    .panel {
+      border: none !important;
+      background: none !important;
+      padding: 0 !important;
+      margin-bottom: 20px;
+    }
+    input[type=range],
+    .tenure-toggle,
+    .schedule-toggle,
+    #exportCSV,
+    footer a.button {
+      display: none !important;
+    }
+    .numbox {
+      border: none !important;
+      background: none !important;
+    }
+    .numbox span {
+      border: none !important;
+      padding: 0 !important;
+    }
+    .numbox input[type=number] {
+      padding: 0 !important;
+      font-weight: bold;
+    }
+    .stamp-zone {
+      margin: 0 auto;
+    }
+    .stamp {
+      border: 3px solid #000000 !important;
+      background: none !important;
+      color: #000000 !important;
+      transform: none !important;
+    }
+    .ledger-rows {
+      border-top: 1px solid #000000 !important;
+    }
+    .ledger-row {
+      border-bottom: 1px dashed #000000 !important;
+    }
+    .ledger-row.total .v {
+      color: #000000 !important;
+    }
+    .bar, .bar-legend {
+      display: none !important;
+    }
+    .prepay-row {
+      display: block !important;
+    }
+    .prepay-stats {
+      margin-top: 10px;
+      display: flex !important;
+      flex-direction: row !important;
+      gap: 28px;
+    }
+    .prepay-stat .v {
+      color: #000000 !important;
+    }
+    .schedule-table-wrap {
+      display: block !important;
+      max-height: none !important;
+      overflow: visible !important;
+      border-top: 1px solid #000000 !important;
+    }
+    table.schedule {
+      min-width: 100% !important;
+    }
+    table.schedule th {
+      background: #ffffff !important;
+      color: #000000 !important;
+      border-bottom: 1px solid #000000 !important;
+      position: static !important;
+    }
+    table.schedule td {
+      border-bottom: 1px dashed #000000 !important;
+    }
+    .chart-container, .chart-header {
+      page-break-inside: avoid;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="page-head">
+    <p class="eyebrow">Loan Office · Free Tool</p>
+    <h1>EMI Ledger</h1>
+    <p class="sub">Work out your monthly instalment, total interest, and total repayment for any loan — home, car, personal, or education. No sign-up, no spreadsheet.</p>
+  </header>
+
+  <div class="board">
+    <section class="panel" aria-label="Loan inputs">
+      <div class="field">
+        <label for="amount">Loan amount <span class="val" id="amountVal">₹10,00,000</span></label>
+        <div class="numbox">
+          <span>₹</span>
+          <input type="number" id="amount" min="10000" max="100000000" step="1000" value="1000000">
+        </div>
+        <input type="range" id="amountRange" min="10000" max="20000000" step="10000" value="1000000">
+      </div>
+
+      <div class="field">
+        <label for="rate">Interest rate (per annum) <span class="val" id="rateVal">9.0%</span></label>
+        <div class="numbox">
+          <span>%</span>
+          <input type="number" id="rate" min="0.1" max="36" step="0.1" value="9.0">
+        </div>
+        <input type="range" id="rateRange" min="1" max="24" step="0.1" value="9.0">
+      </div>
+
+      <div class="field">
+        <label for="tenure">Loan tenure <span class="val" id="tenureVal">20 years</span></label>
+        <div class="numbox">
+          <span id="tenureUnitLabel">Yrs</span>
+          <input type="number" id="tenure" min="1" max="360" step="1" value="20">
+        </div>
+        <input type="range" id="tenureRange" min="1" max="30" step="1" value="20">
+        <div class="tenure-toggle" role="group" aria-label="Tenure unit">
+          <button type="button" id="unitYears" class="active">Years</button>
+          <button type="button" id="unitMonths">Months</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel result-panel" aria-label="EMI result">
+      <div class="stamp-zone">
+        <div class="stamp" id="stamp">
+          <span class="label">Monthly EMI</span>
+          <span class="amount" id="emiAmount">₹—</span>
+          <span class="per">paid every month</span>
+        </div>
+      </div>
+
+      <div class="ledger-rows">
+        <div class="ledger-row">
+          <span class="k">Principal</span>
+          <span class="v" id="principalOut">₹—</span>
+        </div>
+        <div class="ledger-row">
+          <span class="k">Total interest</span>
+          <span class="v" id="interestOut">₹—</span>
+        </div>
+        <div class="ledger-row total">
+          <span class="k">Total payment</span>
+          <span class="v" id="totalOut">₹—</span>
+        </div>
+      </div>
+
+      <div class="bar" aria-hidden="true">
+        <div class="principal" id="barPrincipal" style="width:60%"></div>
+        <div class="interest" id="barInterest" style="width:40%"></div>
+      </div>
+      <div class="bar-legend">
+        <span><span class="dot p"></span>Principal</span>
+        <span><span class="dot i"></span>Interest</span>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel panel-wide" aria-label="Prepayment and amortization schedule">
+    <p class="section-title">Extra payments</p>
+    <p class="section-hint">Pay a bit more each month and see how much interest you save, and how much sooner you're done.</p>
+
+    <div class="prepay-row">
+      <div class="field">
+        <label for="extra">Extra paid monthly <span class="val" id="extraVal">₹0</span></label>
+        <div class="numbox">
+          <span>₹</span>
+          <input type="number" id="extra" min="0" max="1000000" step="500" value="0">
+        </div>
+        <input type="range" id="extraRange" min="0" max="50000" step="500" value="0">
+      </div>
+
+      <div class="prepay-stats">
+        <div class="prepay-stat">
+          <p class="k">Interest saved</p>
+          <p class="v saved" id="interestSaved">₹0</p>
+        </div>
+        <div class="prepay-stat">
+          <p class="k">Loan finishes early by</p>
+          <p class="v" id="timeSaved">0 mo</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-header">
+      <p class="section-title" style="font-size: 16px; margin: 0;">Loan Balance Over Time</p>
+      <div class="chart-legend">
+        <span><span class="dot b"></span>Standard Loan</span>
+        <span><span class="dot e"></span>With Prepayment</span>
+      </div>
+    </div>
+    <div class="chart-container">
+      <svg id="timelineChart" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid meet"></svg>
+      <div id="chartTooltip" class="chart-tooltip"></div>
+    </div>
+
+    <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px;">
+      <button type="button" class="schedule-toggle" id="scheduleToggle" aria-expanded="false" style="margin-top: 0;">Show year-by-year schedule ↓</button>
+      <button type="button" class="schedule-toggle" id="exportCSV" style="margin-top: 0; background: transparent; border-color: var(--green); color: var(--green);">Export Ledger (CSV) ↑</button>
+    </div>
+
+    <div class="schedule-table-wrap" id="scheduleWrap">
+      <table class="schedule">
+        <thead>
+          <tr><th>Year</th><th>Principal paid</th><th>Interest paid</th><th>Balance remaining</th></tr>
+        </thead>
+        <tbody id="scheduleBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <div class="credit">
+      <strong id="creator-name">Raghav kakrania</strong>
+      <a href="mailto:raghavkakrania5@gmail.com" id="creator-email">raghavkakrania5@gmail.com</a>
+    </div>
+    <a class="button" href="https://digitalheroesco.com" target="_blank" rel="noopener noreferrer">Built for Digital Heroes</a>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  const amount = document.getElementById('amount');
+  const amountRange = document.getElementById('amountRange');
+  const amountVal = document.getElementById('amountVal');
+
+  const rate = document.getElementById('rate');
+  const rateRange = document.getElementById('rateRange');
+  const rateVal = document.getElementById('rateVal');
+
+  const tenure = document.getElementById('tenure');
+  const tenureRange = document.getElementById('tenureRange');
+  const tenureVal = document.getElementById('tenureVal');
+  const tenureUnitLabel = document.getElementById('tenureUnitLabel');
+  const unitYears = document.getElementById('unitYears');
+  const unitMonths = document.getElementById('unitMonths');
+
+  const stamp = document.getElementById('stamp');
+  const emiAmount = document.getElementById('emiAmount');
+  const principalOut = document.getElementById('principalOut');
+  const interestOut = document.getElementById('interestOut');
+  const totalOut = document.getElementById('totalOut');
+  const barPrincipal = document.getElementById('barPrincipal');
+  const barInterest = document.getElementById('barInterest');
+
+  const extra = document.getElementById('extra');
+  const extraRange = document.getElementById('extraRange');
+  const extraVal = document.getElementById('extraVal');
+  const interestSaved = document.getElementById('interestSaved');
+  const timeSaved = document.getElementById('timeSaved');
+
+  const scheduleToggle = document.getElementById('scheduleToggle');
+  const exportCSV = document.getElementById('exportCSV');
+  const scheduleWrap = document.getElementById('scheduleWrap');
+  const scheduleBody = document.getElementById('scheduleBody');
+
+  scheduleToggle.addEventListener('click', () => {
+    const open = scheduleWrap.classList.toggle('open');
+    scheduleToggle.setAttribute('aria-expanded', open);
+    scheduleToggle.textContent = open ? 'Hide year-by-year schedule ↑' : 'Show year-by-year schedule ↓';
+  });
+
+  if (exportCSV) {
+    exportCSV.addEventListener('click', () => {
+      const P = Math.max(0, parseFloat(amount.value) || 0);
+      const annualRate = Math.max(0, parseFloat(rate.value) || 0);
+      const tenureRaw = Math.max(0, parseFloat(tenure.value) || 0);
+      const months = Math.max(0, unit === 'years' ? tenureRaw * 12 : tenureRaw);
+      const r = (annualRate / 12) / 100;
+      let emi;
+      if (r === 0){
+        emi = P / months;
+      } else {
+        const factor = Math.pow(1 + r, months);
+        emi = P * r * factor / (factor - 1);
+      }
+      const extraPay = Math.max(0, parseFloat(extra.value) || 0);
+
+      const data = runAmortization(P, r, emi, extraPay, months);
+      if (data.years.length === 0) {
+        alert("No schedule data available to export.");
+        return;
+      }
+
+      // Generate CSV string
+      let csvContent = "Year,Principal Paid,Interest Paid,Balance Remaining\r\n";
+      data.years.forEach(row => {
+        csvContent += `${row.year},${Math.round(row.principal)},${Math.round(row.interest)},${Math.round(row.balance)}\r\n`;
+      });
+
+      // Create download link
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+      link.setAttribute("download", `emi_ledger_schedule_${Math.round(P)}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    });
+  }
+
+  extraRange.addEventListener('input', () => { syncFromRange(extra, extraRange); calculate(); });
+  extra.addEventListener('input', () => { syncFromNumber(extra, extraRange); calculate(); });
+
+  // Simulates monthly amortization with a fixed EMI plus an optional extra
+  // monthly payment. Returns per-year totals and overall stats.
+  function runAmortization(P, r, emi, extraPay, monthsCap){
+    let balance = P;
+    let monthCount = 0;
+    let totalInterestPaid = 0;
+    const years = [];
+    let yearPrincipal = 0, yearInterest = 0;
+
+    while (balance > 0.5 && monthCount < monthsCap + 2){
+      monthCount++;
+      const interestPiece = balance * r;
+      let principalPiece = emi - interestPiece + extraPay;
+      if (principalPiece > balance) principalPiece = balance;
+      balance -= principalPiece;
+      totalInterestPaid += interestPiece;
+      yearPrincipal += principalPiece;
+      yearInterest += interestPiece;
+
+      if (monthCount % 12 === 0 || balance <= 0.5){
+        years.push({
+          year: Math.ceil(monthCount / 12),
+          principal: yearPrincipal,
+          interest: yearInterest,
+          balance: Math.max(balance, 0)
+        });
+        yearPrincipal = 0; yearInterest = 0;
+      }
+      if (balance <= 0.5) break;
+    }
+    return { years, totalInterestPaid, monthsTaken: monthCount };
+  }
+
+
+  let unit = 'years'; // 'years' | 'months'
+
+  function fmtINR(num){
+    if (!isFinite(num)) return '₹—';
+    return '₹' + Math.round(num).toLocaleString('en-IN');
+  }
+
+  function setUnit(newUnit){
+    unit = newUnit;
+    if (unit === 'years'){
+      unitYears.classList.add('active');
+      unitMonths.classList.remove('active');
+      tenureUnitLabel.textContent = 'Yrs';
+      tenureRange.min = 1; tenureRange.max = 30;
+      tenure.min = 1; tenure.max = 40;
+      
+      let v = parseFloat(tenure.value) || 1;
+      tenure.value = Math.max(1, Math.min(40, Math.round(v)));
+    } else {
+      unitYears.classList.remove('active');
+      unitMonths.classList.add('active');
+      tenureUnitLabel.textContent = 'Mo';
+      tenureRange.min = 6; tenureRange.max = 360;
+      tenure.min = 6; tenure.max = 480;
+      
+      let v = parseFloat(tenure.value) || 12;
+      tenure.value = Math.max(6, Math.min(480, Math.round(v)));
+    }
+    tenureRange.value = tenure.value;
+    calculate();
+  }
+
+  unitYears.addEventListener('click', () => {
+    if (unit === 'years') return;
+    const months = parseFloat(tenure.value) || 12;
+    tenure.value = Math.max(1, Math.round(months / 12));
+    setUnit('years');
+  });
+  unitMonths.addEventListener('click', () => {
+    if (unit === 'months') return;
+    const years = parseFloat(tenure.value) || 1;
+    tenure.value = years * 12;
+    setUnit('months');
+  });
+
+  function clamp(v, min, max){ return Math.min(Math.max(v, min), max); }
+
+  function syncFromRange(numInput, rangeInput){
+    numInput.value = rangeInput.value;
+  }
+  function syncFromNumber(numInput, rangeInput){
+    let v = clamp(parseFloat(numInput.value) || 0, parseFloat(rangeInput.min), parseFloat(rangeInput.max));
+    rangeInput.value = v;
+  }
+
+  amountRange.addEventListener('input', () => { syncFromRange(amount, amountRange); calculate(); });
+  amount.addEventListener('input', () => { syncFromNumber(amount, amountRange); calculate(); });
+
+  rateRange.addEventListener('input', () => { syncFromRange(rate, rateRange); calculate(); });
+  rate.addEventListener('input', () => { syncFromNumber(rate, rateRange); calculate(); });
+
+  tenureRange.addEventListener('input', () => { syncFromRange(tenure, tenureRange); calculate(); });
+  tenure.addEventListener('input', () => { syncFromNumber(tenure, tenureRange); calculate(); });
+
+  function calculate(){
+    const P = Math.max(0, parseFloat(amount.value) || 0);
+    const annualRate = Math.max(0, parseFloat(rate.value) || 0);
+    const tenureRaw = Math.max(0, parseFloat(tenure.value) || 0);
+    const months = Math.max(0, unit === 'years' ? tenureRaw * 12 : tenureRaw);
+
+    amountVal.textContent = fmtINR(P);
+    rateVal.textContent = annualRate.toFixed(1) + '%';
+    tenureVal.textContent = tenureRaw + (unit === 'years' ? (tenureRaw == 1 ? ' year' : ' years') : (tenureRaw == 1 ? ' month' : ' months'));
+
+    if (P <= 0 || months <= 0){
+      emiAmount.textContent = '₹—';
+      emiAmount.style.fontSize = '28px';
+      principalOut.textContent = '₹—';
+      interestOut.textContent = '₹—';
+      totalOut.textContent = '₹—';
+      barPrincipal.style.width = '0%';
+      barInterest.style.width = '0%';
+      const extraPay = Math.max(0, parseFloat(extra.value) || 0);
+      extraVal.textContent = fmtINR(extraPay);
+      interestSaved.textContent = '₹0';
+      timeSaved.textContent = '0 mo';
+      scheduleBody.innerHTML = '';
+      const chart = document.getElementById('timelineChart');
+      if (chart) chart.innerHTML = '';
+      return;
+    }
+
+    const r = (annualRate / 12) / 100; // monthly rate
+    let emi;
+    if (r === 0){
+      emi = P / months;
+    } else {
+      const factor = Math.pow(1 + r, months);
+      emi = P * r * factor / (factor - 1);
+    }
+
+    const totalPayment = emi * months;
+    const totalInterest = totalPayment - P;
+
+    const emiText = fmtINR(emi);
+    emiAmount.textContent = emiText;
+    
+    // Scale EMI text size inside the circular stamp to prevent overflow
+    if (emiText.length > 11) {
+      emiAmount.style.fontSize = '18px';
+    } else if (emiText.length > 9) {
+      emiAmount.style.fontSize = '22px';
+    } else if (emiText.length > 7) {
+      emiAmount.style.fontSize = '25px';
+    } else {
+      emiAmount.style.fontSize = '28px';
+    }
+
+    principalOut.textContent = fmtINR(P);
+    interestOut.textContent = fmtINR(totalInterest);
+    totalOut.textContent = fmtINR(totalPayment);
+
+    const pPct = clamp((P / totalPayment) * 100, 0, 100);
+    const iPct = 100 - pPct;
+    barPrincipal.style.width = pPct + '%';
+    barInterest.style.width = iPct + '%';
+
+    // Prepayment / amortization
+    const extraPay = Math.max(0, parseFloat(extra.value) || 0);
+    extraVal.textContent = fmtINR(extraPay);
+
+    const base = runAmortization(P, r, emi, 0, months);
+    const withExtra = runAmortization(P, r, emi, extraPay, months);
+
+    const interestDiff = Math.max(base.totalInterestPaid - withExtra.totalInterestPaid, 0);
+    const monthsDiff = Math.max(base.monthsTaken - withExtra.monthsTaken, 0);
+
+    interestSaved.textContent = fmtINR(interestDiff);
+    if (monthsDiff >= 12){
+      const y = Math.floor(monthsDiff / 12), m = monthsDiff % 12;
+      timeSaved.textContent = y + (y === 1 ? ' yr ' : ' yrs ') + (m > 0 ? m + ' mo' : '');
+    } else {
+      timeSaved.textContent = monthsDiff + ' mo';
+    }
+
+    scheduleBody.innerHTML = withExtra.years.map(row =>
+      `<tr><td>Year ${row.year}</td><td>${fmtINR(row.principal)}</td><td>${fmtINR(row.interest)}</td><td>${fmtINR(row.balance)}</td></tr>`
+    ).join('');
+
+    // Render the SVG timeline chart
+    const chart = document.getElementById('timelineChart');
+    const tooltip = document.getElementById('chartTooltip');
+    if (chart && tooltip) {
+      chart.innerHTML = ''; // Clear previous content
+
+      const maxYears = Math.max(base.years.length, withExtra.years.length, 1);
+      const paddingLeft = 65;
+      const paddingRight = 20;
+      const paddingTop = 20;
+      const paddingBottom = 40;
+      const width = 800;
+      const height = 300;
+      const plotWidth = width - paddingLeft - paddingRight;
+      const plotHeight = height - paddingTop - paddingBottom;
+
+      // Helper to map (year, balance) -> (x, y)
+      function getX(year) {
+        return paddingLeft + (year / maxYears) * plotWidth;
+      }
+      function getY(balance) {
+        return (paddingTop + plotHeight) - (balance / P) * plotHeight;
+      }
+
+      // Draw Y-axis grid lines and labels
+      for (let i = 0; i <= 4; i++) {
+        const pct = i / 4;
+        const val = P * pct;
+        const yVal = getY(val);
+        
+        // Draw grid line
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', paddingLeft);
+        line.setAttribute('y1', yVal);
+        line.setAttribute('x2', width - paddingRight);
+        line.setAttribute('y2', yVal);
+        line.setAttribute('class', 'grid-line');
+        chart.appendChild(line);
+
+        // Draw label
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', paddingLeft - 10);
+        text.setAttribute('y', yVal + 4);
+        text.setAttribute('class', 'axis-label');
+        text.setAttribute('text-anchor', 'end');
+        text.textContent = fmtINR(val);
+        chart.appendChild(text);
+      }
+
+      // Draw X-axis grid lines and labels
+      let interval = 1;
+      if (maxYears > 20) interval = 5;
+      else if (maxYears > 10) interval = 2;
+
+      for (let yr = 0; yr <= maxYears; yr += interval) {
+        const xVal = getX(yr);
+
+        // Draw grid line
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', xVal);
+        line.setAttribute('y1', paddingTop);
+        line.setAttribute('x2', xVal);
+        line.setAttribute('y2', height - paddingBottom);
+        line.setAttribute('class', 'grid-line');
+        chart.appendChild(line);
+
+        // Draw label
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', xVal);
+        text.setAttribute('y', height - paddingBottom + 18);
+        text.setAttribute('class', 'axis-label');
+        text.setAttribute('text-anchor', 'middle');
+        text.textContent = yr === 0 ? 'Start' : 'Yr ' + yr;
+        chart.appendChild(text);
+      }
+
+      // Construct points arrays starting at Year 0 with balance P
+      let standardPoints = [{ year: 0, balance: P }];
+      base.years.forEach(y => {
+        standardPoints.push({ year: y.year, balance: y.balance });
+      });
+
+      let prepayPoints = [{ year: 0, balance: P }];
+      withExtra.years.forEach(y => {
+        prepayPoints.push({ year: y.year, balance: y.balance });
+      });
+
+      // Helper for path string
+      function makePathD(points) {
+        if (points.length === 0) return '';
+        return 'M ' + points.map(pt => `${getX(pt.year)},${getY(pt.balance)}`).join(' L ');
+      }
+
+      // Draw standard line
+      const pathStandard = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      pathStandard.setAttribute('d', makePathD(standardPoints));
+      pathStandard.setAttribute('class', 'chart-line standard');
+      chart.appendChild(pathStandard);
+
+      // Draw prepay line
+      const pathPrepay = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      pathPrepay.setAttribute('d', makePathD(prepayPoints));
+      pathPrepay.setAttribute('class', 'chart-line prepay');
+      chart.appendChild(pathPrepay);
+
+      // Draw interactive dots
+      function createDots(points, className, labelPrefix) {
+        points.forEach(pt => {
+          const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          const dotX = getX(pt.year);
+          const dotY = getY(pt.balance);
+          dot.setAttribute('cx', dotX);
+          dot.setAttribute('cy', dotY);
+          dot.setAttribute('r', '4');
+          dot.setAttribute('class', `chart-dot ${className}`);
+          
+          dot.addEventListener('mouseenter', () => {
+            tooltip.style.opacity = '1';
+            tooltip.innerHTML = `<strong>${pt.year === 0 ? 'Start' : 'Year ' + pt.year}</strong><br/>${labelPrefix}: ${fmtINR(pt.balance)}`;
+            
+            // Client rect relative positioning
+            const rect = chart.getBoundingClientRect();
+            const scaleX = rect.width / width;
+            const scaleY = rect.height / height;
+            
+            tooltip.style.left = `${dotX * scaleX}px`;
+            tooltip.style.top = `${(dotY * scaleY) - 45}px`;
+            tooltip.style.transform = 'translateX(-50%)';
+          });
+
+          dot.addEventListener('mouseleave', () => {
+            tooltip.style.opacity = '0';
+          });
+
+          chart.appendChild(dot);
+        });
+      }
+
+      createDots(standardPoints, 'standard', 'Standard Bal');
+      if (extraPay > 0) {
+        createDots(prepayPoints, 'prepay', 'Prepaid Bal');
+      }
+    }
+
+    stamp.classList.remove('pulse');
+    // restart animation
+    void stamp.offsetWidth;
+    stamp.classList.add('pulse');
+  }
+
+  calculate();
+})();
+</script>
+
+</body>
+</html>
